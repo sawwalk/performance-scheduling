@@ -1,10 +1,10 @@
 # Dependencies and environment
 
-**Status:** DRAFT (updated for task U5)
+**Status:**
 
 ## Python
 
-Python 3.11 or newer, in a virtual environment named `.venv` at the repo root
+Python 3.11 - 3.14, in a virtual environment named `.venv` at the repo root
 (gitignored). In VS Code, choose it via *Python: Select Interpreter*.
 
 Python is the only program to install. Streamlit needs 3.11 or newer. OR-Tools 9.15 publishes

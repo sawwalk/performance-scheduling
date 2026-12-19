@@ -13,7 +13,6 @@ performance-scheduling/
 │   ├── examples/          # synthetic CSVs, committed
 │   └── private/           # real performer data, never committed
 ├── src/performance_scheduling/   # the app: what pip installs
-│   ├── __init__.py
 │   ├── models.py
 │   ├── io.py
 │   ├── conflicts.py
@@ -28,7 +27,7 @@ performance-scheduling/
 │   └── list_messages.py    # checks docs/error-messages.md against the code
 ├── tests/                  # one test file per module, plus test_app.py and test_error_messages.py
 ├── notebooks/
-│   └── exploration.ipynb
+│   └── search_experiment.ipynb
 └── docs/
 ```
 

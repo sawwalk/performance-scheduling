@@ -11,7 +11,7 @@
 - 613 tests pass and `ruff check src tests scripts` is clean (tested on Linux, Python 3.12, Streamlit 1.66.1, OR-Tools 9.15.6755). The owner runs Windows (cmd and the VS Code terminal with a `.venv`); the first 604 tests passed there too.
 - The manual checklist in `docs/ui-design.md` section 11 was run by the owner in a real browser, and everything worked.
 - Documents finished: the data-privacy rules (D59), the message catalogue and its check (D60), the user guide with four screenshots (D62).
-- Decisions D1 to D63 are in `docs/design-decisions.md`; no questions are open. **The next decision number is D64.**
+- Decisions D1 to D66 are in `docs/design-decisions.md`; no questions are open. **The next decision number is D67.**
 
 **What is left.** Three small things, section 3: **F1** fixes from the owner's fresh-clone test (in progress), **D1** `testing-strategy.md`, **M1** refresh the "Rough" results in `test-datasets.md`. The owner dropped M2 and M3 (D63).
 

@@ -70,8 +70,8 @@ def labels(elements) -> list[str]:
 
 
 def expanders(at: AppTest) -> list:
-    """The boxes with a heading of their own: the finder tab's \"More options\" is left out."""
-    return [box for box in at.expander if box.label != "More options"]
+    """The boxes with a heading of their own: the finder tab's two drop-downs are left out."""
+    return [box for box in at.expander if not box.label.startswith(("More options", "Pins ("))]
 
 
 def all_text(at: AppTest) -> str:
@@ -296,7 +296,7 @@ def test_columns_can_be_chosen_in_either_order():
 
 def test_two_columns_need_no_pickers_and_leave_columns_unset():
     at = loaded(GOOD)
-    assert [box.key for box in at.selectbox] == ["pin_item"]  # the finder's, not a column picker
+    assert all(box.key.startswith("pin_cell_") for box in at.selectbox)  # no column picker
     assert at.session_state["columns"] is None
 
 
@@ -952,10 +952,18 @@ def found(file_name: str = SHOW_FILE, **settings) -> AppTest:
     return find(at.run() if settings else at)
 
 
-def pin(at: AppTest, slot: int, item: str) -> AppTest:
-    at.number_input(key="pin_slot").set_value(slot)
-    at.selectbox(key="pin_item").select(item).run()
-    at.button(key="add_pin").click().run()
+def cell(at: AppTest, slot: int):
+    return at.selectbox(key=f"pin_cell_{slot}")
+
+
+def cells(at: AppTest) -> list:
+    """The pin cells in slot order (the page lists them column by column)."""
+    found_cells = [b for b in at.selectbox if str(b.key).startswith("pin_cell_")]
+    return sorted(found_cells, key=lambda b: int(b.key.rsplit("_", 1)[1]))
+
+
+def pin(at: AppTest, slot: int, item: str | None) -> AppTest:
+    cell(at, slot).set_value(item).run()
     assert not at.exception
     return at
 
@@ -984,24 +992,22 @@ def test_the_finder_tab_holds_the_settings_the_pins_the_pick_and_the_search_butt
     assert labels(tab.number_input) == [
         GAP_LABEL,
         "Breaks",
-        "Slot",
         "Shuffle seed",
         "Most schedules per run",
         "Longest search, seconds",
     ]
-    assert [tab.number_input(key=k).value for k in ("find_gap", "find_breaks", "pin_slot")] == [
-        1,
-        0,
-        1,
-    ]
+    assert [tab.number_input(key=k).value for k in ("find_gap", "find_breaks")] == [1, 0]
     assert at.number_input(key="find_seed").value is None
     assert at.number_input(key="find_limit").value == 100
     assert at.number_input(key="find_time_limit").value == 30
     assert at.text_input(key="find_pick").value == "1-5"
-    assert at.selectbox(key="pin_item").value is None
-    assert labels(tab.button) == ["Add pin", "Select all", "Shuffle", "Find schedules"]
+    assert [box.value for box in cells(at)] == [None] * 6
+    assert labels(tab.button) == ["Select all", "Shuffle", "Find schedules"]
     assert len(at.dataframe) == 0 and at.session_state["run"] is None
-    assert at.tabs[0].expander[0].label == "More options"
+    assert [e.label for e in at.tabs[0].expander] == [
+        "Pins (optional): fix a performance or a break to a slot",
+        "More options",
+    ]
 
 
 def test_nothing_is_searched_until_the_button_is_pressed():
@@ -1336,49 +1342,83 @@ def test_the_message_goes_away_when_the_pick_is_mended():
 # ---------------------------------------------------------------- pins
 
 
-def test_pinning_lists_the_pin_with_a_remove_button():
-    at = pin(finder(), 3, BOLLYWOOD)
-    assert at.session_state["pins"] == {3: BOLLYWOOD}
-    assert "Slot 3: Bollywood (Open)" in all_text(at)
-    assert at.button(key="remove_pin_3").label == "Remove"
+def names_offered(at: AppTest, slot: int) -> list[str]:
+    return list(cell(at, slot).options)
 
 
-def test_add_pin_waits_for_an_item():
+def test_there_is_one_numbered_empty_cell_for_each_performance_and_break():
     at = finder()
-    assert at.button(key="add_pin").disabled
+    assert [box.label for box in cells(at)] == [f"Slot {n}" for n in range(1, 7)]
+    at.number_input(key="find_breaks").set_value(2).run()
+    assert [box.label for box in cells(at)] == [f"Slot {n}" for n in range(1, 9)]
+    assert all(box.value is None for box in cells(at))
 
 
-def test_a_break_can_be_pinned_and_reads_as_a_break():
-    at = pin(finder(), 2, "BREAK")
-    assert "Slot 2: a break" in all_text(at)
-
-
-def test_the_item_list_is_the_shows_performances_plus_break():
+def test_an_empty_cell_offers_every_performance_and_no_break_without_breaks():
     at = finder()
     names = at.session_state["show"].data.performance_names
-    assert at.selectbox(key="pin_item").options == ["Break", *sorted(names.values(), key=str.casefold)]
+    assert names_offered(at, 1) == sorted(names.values(), key=str.casefold)
 
 
-def test_the_slot_runs_from_one_to_the_number_of_slots():
-    at = finder()
-    slot = at.number_input(key="pin_slot")
-    assert (slot.min, slot.max) == (1, 6)
-    at.number_input(key="find_breaks").set_value(2).run()
-    assert at.number_input(key="pin_slot").max == 8
+def test_a_pinned_performance_disappears_from_the_other_cells_only():
+    at = pin(finder(), 3, BOLLYWOOD)
+    assert at.session_state["pins"] == {3: BOLLYWOOD}
+    assert cell(at, 3).value == BOLLYWOOD
+    assert "Bollywood (Open)" in names_offered(at, 3)
+    for slot in (1, 2, 4, 5, 6):
+        assert "Bollywood (Open)" not in names_offered(at, slot)
 
 
-def test_pinning_onto_a_taken_slot_replaces_it_and_pinning_again_moves_it():
-    at = pin(finder(), 1, BOLLYWOOD)
-    pin(at, 1, TAP)
-    assert at.session_state["pins"] == {1: TAP}
-    pin(at, 4, TAP)
-    assert at.session_state["pins"] == {4: TAP}
-
-
-def test_removing_a_pin_removes_it():
+def test_clearing_a_cell_removes_the_pin_and_offers_the_performance_again():
     at = pin(pin(finder(), 1, BOLLYWOOD), 2, HIP_HOP)
-    at.button(key="remove_pin_1").click().run()
+    pin(at, 1, None)
     assert at.session_state["pins"] == {2: HIP_HOP}
+    pin(at, 4, BOLLYWOOD)  # moving is clearing, then picking again
+    assert at.session_state["pins"] == {2: HIP_HOP, 4: BOLLYWOOD}
+
+
+def test_break_is_offered_only_as_often_as_there_are_breaks():
+    at = finder()
+    at.number_input(key="find_breaks").set_value(2).run()
+    pin(at, 2, "BREAK")
+    assert "Break" in names_offered(at, 5)
+    pin(at, 5, "BREAK")
+    assert at.session_state["pins"] == {2: "BREAK", 5: "BREAK"}
+    for slot in (1, 3, 4, 6, 7, 8):
+        assert "Break" not in names_offered(at, slot)
+    for slot in (2, 5):
+        assert "Break" in names_offered(at, slot)
+
+
+def test_lowering_the_breaks_removes_pins_in_slots_that_are_gone_and_says_which():
+    at = finder()
+    at.number_input(key="find_breaks").set_value(2).run()
+    pin(pin(at, 1, TAP), 8, BOLLYWOOD)
+    at.number_input(key="find_breaks").set_value(0).run()
+    assert at.session_state["pins"] == {1: TAP}
+    (message,) = [plain(w.value) for w in at.warning]
+    assert "Removed pins" in message and "Slot 8: Bollywood (Open)" in message
+    pin(at, 2, BOLLYWOOD)  # the message goes with the next change
+    assert not at.warning
+
+
+def test_lowering_the_breaks_removes_the_latest_pinned_breaks_first():
+    at = finder()
+    at.number_input(key="find_breaks").set_value(2).run()
+    pin(pin(at, 2, "BREAK"), 4, "BREAK")
+    at.number_input(key="find_breaks").set_value(1).run()
+    assert at.session_state["pins"] == {2: "BREAK"}
+    assert "Slot 4: a break" in plain(at.warning[0].value)
+
+
+def test_raising_the_breaks_again_does_not_bring_removed_pins_back():
+    at = finder()
+    at.number_input(key="find_breaks").set_value(1).run()
+    pin(at, 7, TAP)
+    at.number_input(key="find_breaks").set_value(0).run()
+    at.number_input(key="find_breaks").set_value(1).run()
+    assert at.session_state["pins"] == {} and cell(at, 7).value is None
+    assert not at.warning
 
 
 def test_a_search_keeps_the_pins_the_table_marks_them_and_the_finder_honours_them():
@@ -1395,24 +1435,15 @@ def test_breaks_are_shown_as_break_in_the_table():
     assert cells.count("BREAK") == 5  # one break in each of five schedules
 
 
-def test_pins_that_cannot_be_kept_together_get_a_red_box_and_are_marked_in_the_list():
+def test_pins_that_cannot_be_kept_together_get_a_red_box_and_their_cells_are_marked():
     at = find(pin(pin(finder(), 1, BOLLYWOOD), 2, HIP_HOP))
     assert plain(at.error[-1].value).startswith("**No schedule exists.**")
-    text = all_text(at)
-    assert text.count("These cannot all be kept") == 2
-    assert "Slot 1: Bollywood (Open) ⚠️ These cannot all be kept" in text
-
-
-def test_pins_that_do_not_fit_the_show_are_explained_by_the_finder():
-    at = pin(finder(), 1, "BREAK")  # but the show has no breaks
-    find(at)
-    assert "pinned as breaks" in plain(at.error[-1].value)
-    assert "These cannot all be kept" not in all_text(at)
+    assert all_text(at).count("These cannot all be kept") == 2
 
 
 def test_the_marks_go_when_the_pins_change():
     at = find(pin(pin(finder(), 1, BOLLYWOOD), 2, HIP_HOP))
-    at.button(key="remove_pin_2").click().run()
+    pin(at, 2, None)
     assert "These cannot all be kept" not in all_text(at)
 
 
@@ -1531,13 +1562,13 @@ def test_a_failure_goes_when_the_search_is_run_again(monkeypatch):
 # ---------------------------------------------------------------- names, files and the session
 
 
-def test_names_with_markdown_characters_show_as_written_in_the_pin_list_and_table():
+def test_names_with_markdown_characters_show_as_written_in_the_cells_and_table():
     text = "who,what\nAmy,Jazz $5 [1]\nBen,Tap_*B*\nCat,Hip Hop\n"
     at = loaded(text)
     names = at.session_state["show"].data.performance_names
     key = next(k for k, v in names.items() if v.startswith("Jazz"))
     pin(at, 1, key)
-    assert "Slot 1: Jazz $5 [1]" in all_text(at)
+    assert "Jazz $5 [1]" in cell(at, 1).options
     find(at)
     assert "Jazz $5 [1]" in table(at).values.tolist()[0]
 

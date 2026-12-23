@@ -110,8 +110,6 @@ _PICKER_KEYS = ("id_column", "performance_column")
 _FINDER_KEYS = (
     "find_gap",
     "find_breaks",
-    "pin_slot",
-    "pin_item",
     "find_pick",
     "find_seed",
     "find_limit",
@@ -128,12 +126,26 @@ LARGEST_SEED = 999_999
 
 BREAKS_LABEL = "Breaks"
 BREAKS_HELP = "Pinned breaks count towards this."
-PINS_HEADING = "**Pins (optional):** fix a performance or a break to a slot"
-PIN_SLOT_LABEL = "Slot"
-PIN_ITEM_LABEL = "Item"
-PIN_ITEM_PLACEHOLDER = "Choose a performance or a break"
-ADD_PIN_LABEL = "Add pin"
-REMOVE_PIN_LABEL = "Remove"
+PINS_HEADING = "Pins (optional): fix a performance or a break to a slot"
+PIN_CELL_LABEL = "Slot {slot}"
+PIN_NUMBER_WIDTH = 56
+PINS_REMOVED = "Removed pins that no longer fit the number of breaks:"
+PIN_NUMBER_HEADING = "Slot"
+PIN_ITEM_HEADING = "Pinned item"
+_PIN_CELL_PREFIX = "pin_cell_"
+PIN_SHEET_STYLE = """<style>
+.st-key-pin_sheet [class*="st-key-pin_row_"] {
+    border: 1px solid rgba(128, 128, 128, 0.35); align-items: stretch; min-height: 2.6rem; margin-top: -1px; overflow: visible;
+}
+.st-key-pin_sheet [class*="st-key-pin_row_"] > div:first-child {
+    background: rgba(128, 128, 128, 0.12); border-right: 1px solid rgba(128, 128, 128, 0.35);
+    display: flex; align-items: center; justify-content: center; text-align: center;
+}
+.st-key-pin_sheet [class*="st-key-pin_row_"] > div:last-child { padding-left: 0.25rem; }
+.st-key-pin_sheet [data-testid="stSelectbox"] div { border-color: transparent; border-radius: 0; }
+.st-key-pin_sheet [data-testid="stSelectbox"] div[class] { background-color: transparent; }
+.st-key-pin_sheet input { text-overflow: ellipsis; }
+</style>"""
 BLOCKING_PIN = "These cannot all be kept"
 PICK_LABEL = "Which schedules"
 PICK_HELP = "1-5, 6-10, 1,4,9, 1-3,7,20-22 or all"
@@ -172,6 +184,7 @@ def _fresh_state() -> dict[str, object]:
         "columns": None,  # (id column, performance column) if the file needed them
         "show": None,  # the PerformerLoad, when the file loaded without errors
         "pins": {},  # pinned slots so far: position -> item (used by the finder tab)
+        "pins_removed": [],  # pins dropped by the last change to the number of breaks
         "form": {},  # the finder's settings (used by the finder tab)
         "run": None,  # the last search: its settings, FinderResult and Picked
     }
@@ -190,6 +203,8 @@ def _forget_show() -> None:
             st.session_state[key] = value
     for key in _PICKER_KEYS + _FINDER_KEYS:
         st.session_state.pop(key, None)
+    for key in [k for k in st.session_state if str(k).startswith(_PIN_CELL_PREFIX)]:
+        del st.session_state[key]
 
 
 def _clear_all_data() -> None:
@@ -340,28 +355,41 @@ def _item_name(show: PerformerLoad, item: str) -> str:
     return "a break" if item == BREAK else show.data.performance_names.get(item, item)
 
 
-def _add_pin() -> None:
-    """Pin the chosen item to the chosen slot (a callback, so it runs before the next draw).
-
-    A slot holds one item and a performance has one slot, so pinning onto an occupied slot
-    replaces what was there, and pinning a performance again moves it. Breaks may repeat.
-    """
+def _set_pin(slot: int) -> None:
+    """Copy one cell's choice into `pins` (a callback, so it runs before the next draw)."""
     state = st.session_state
-    item = state.get("pin_item")
-    if item is None:
-        return
-    slot = int(state["pin_slot"])
-    pins = {
-        position: pinned
-        for position, pinned in state["pins"].items()
-        if position != slot and (item == BREAK or pinned != item)
-    }
-    pins[slot] = item
+    pins = {position: item for position, item in state["pins"].items() if position != slot}
+    item = state[f"{_PIN_CELL_PREFIX}{slot}"]
+    if item is not None:
+        pins[slot] = item
     state["pins"] = pins
+    state["pins_removed"] = []
 
 
-def _remove_pin(slot: int) -> None:
-    st.session_state["pins"] = {p: i for p, i in st.session_state["pins"].items() if p != slot}
+def _forget_removed_pins() -> None:
+    st.session_state["pins_removed"] = []
+
+
+def _fit_pins(show: PerformerLoad, breaks: int) -> None:
+    """Drop pins that no longer fit the number of breaks, and remember which.
+
+    A pin goes if its slot no longer exists. If there are still more pinned breaks than
+    breaks, the ones in the latest slots go.
+    """
+    slots = len(show.data.performance_names) + breaks
+    pins = st.session_state["pins"]
+    kept: dict[int, str] = {}
+    removed: list[tuple[int, str]] = []
+    pinned_breaks = 0
+    for slot, item in sorted(pins.items()):
+        pinned_breaks += item == BREAK
+        if slot > slots or (item == BREAK and pinned_breaks > breaks):
+            removed.append((slot, item))
+        else:
+            kept[slot] = item
+    if removed:
+        st.session_state["pins"] = kept
+        st.session_state["pins_removed"] = removed
 
 
 def _select_all() -> None:
@@ -399,38 +427,52 @@ def _pin_key(pins: dict[int, str]) -> tuple[tuple[int, str], ...]:
     return tuple(sorted(pins.items()))
 
 
-def _pins_section(show: PerformerLoad, slots: int) -> None:
-    """Section 4.3: the guided form for pins, and the list of pins so far."""
-    names = show.data.performance_names
-    st.markdown(PINS_HEADING)
-    items = [BREAK, *sorted(names, key=lambda key: (names[key].casefold(), key))]
-    slot_column, item_column, add_column = st.columns([1, 3, 1], vertical_alignment="bottom")
-    slot_column.number_input(
-        PIN_SLOT_LABEL, min_value=1, max_value=slots, value=1, step=1, key="pin_slot"
-    )
-    item_column.selectbox(
-        PIN_ITEM_LABEL,
-        items,
-        index=None,
-        key="pin_item",
-        format_func=lambda key: "Break" if key == BREAK else names.get(key, key),
-        placeholder=PIN_ITEM_PLACEHOLDER,
-    )
-    add_column.button(
-        ADD_PIN_LABEL,
-        key="add_pin",
-        on_click=_add_pin,
-        disabled=st.session_state.get("pin_item") is None,
-    )
+def _pins_section(show: PerformerLoad, breaks: int) -> None:
+    """Section 4.3: a one-column sheet with a numbered row for each slot, each a list of what can go there.
 
+    `pins` is the truth and every cell is filled from it. A cell offers only what the
+    other cells leave: each performance once, and a break as often as there are breaks.
+    """
+    names = show.data.performance_names
+    slots = len(names) + breaks
+    performances = sorted(names, key=lambda key: (names[key].casefold(), key))
+    pins = st.session_state["pins"]
     blocking = _blocking_slots(st.session_state["run"])
-    for slot, item in sorted(st.session_state["pins"].items()):
-        line, remove = st.columns([4, 1], vertical_alignment="center")
-        mark = f" ⚠️ {BLOCKING_PIN}" if slot in blocking else ""
-        line.markdown(f"- Slot {slot}: {_plain(_item_name(show, item))}{mark}")
-        remove.button(
-            REMOVE_PIN_LABEL, key=f"remove_pin_{slot}", on_click=_remove_pin, args=(slot,)
+
+    with st.expander(PINS_HEADING), st.container(key="pin_sheet", gap=None):
+        st.markdown(PIN_SHEET_STYLE, unsafe_allow_html=True)
+        with st.container(horizontal=True, gap=None, wrap=False, key="pin_row_heading"):
+            st.markdown(PIN_NUMBER_HEADING, width=PIN_NUMBER_WIDTH)
+            st.markdown(PIN_ITEM_HEADING)
+        for slot in range(1, slots + 1):
+            elsewhere = [item for position, item in pins.items() if position != slot]
+            options = [key for key in performances if key not in elsewhere]
+            if elsewhere.count(BREAK) < breaks:
+                options.insert(0, BREAK)
+            key = f"{_PIN_CELL_PREFIX}{slot}"
+            st.session_state[key] = pins.get(slot)
+            with st.container(horizontal=True, gap=None, wrap=False, key=f"pin_row_{slot}"):
+                st.markdown(str(slot), width=PIN_NUMBER_WIDTH)
+                st.selectbox(
+                    PIN_CELL_LABEL.format(slot=slot),  # hidden, but read by screen readers
+                    options,
+                    index=None,
+                    key=key,
+                    format_func=lambda item: "Break" if item == BREAK else names.get(item, item),
+                    placeholder="",
+                    label_visibility="collapsed",
+                    on_change=_set_pin,
+                    args=(slot,),
+                )
+            if slot in blocking:
+                st.markdown(f"⚠️ {BLOCKING_PIN}")
+
+    removed = st.session_state["pins_removed"]
+    if removed:
+        lines = "\n".join(
+            f"- Slot {slot}: {_plain(_item_name(show, item))}" for slot, item in removed
         )
+        st.warning(f"{PINS_REMOVED}\n\n{lines}", icon="⚠️")
 
 
 def _read_pick(limit: int) -> Selection | None:
@@ -647,10 +689,17 @@ def _find_tab(show: PerformerLoad) -> None:
     st.number_input(GAP_LABEL, min_value=0, value=1, step=1, key="find_gap", help=GAP_HELP)
     breaks = int(
         st.number_input(
-            BREAKS_LABEL, min_value=0, value=0, step=1, key="find_breaks", help=BREAKS_HELP
+            BREAKS_LABEL,
+            min_value=0,
+            value=0,
+            step=1,
+            key="find_breaks",
+            help=BREAKS_HELP,
+            on_change=_forget_removed_pins,
         )
     )
-    _pins_section(show, len(show.data.performance_names) + breaks)
+    _fit_pins(show, breaks)
+    _pins_section(show, breaks)
 
     st.text_input(PICK_LABEL, value=DEFAULT_PICK, key="find_pick", help=PICK_HELP)
     selection = _read_pick(int(state["find_limit"]))

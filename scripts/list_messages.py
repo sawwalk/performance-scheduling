@@ -77,7 +77,7 @@ MESSAGE_CALLS = frozenset(
 )
 
 # Module-level constants with these endings are widget wording, not messages.
-WORDING_SUFFIXES = ("_LABEL", "_HELP", "_HEADING", "_PLACEHOLDER", "_FADE", "_QUESTION")
+WORDING_SUFFIXES = ("_LABEL", "_HELP", "_HEADING", "_PLACEHOLDER", "_FADE", "_STYLE", "_QUESTION")
 
 # Functions that build result sentences without calling one of the message calls.
 MESSAGE_FUNCTIONS = {

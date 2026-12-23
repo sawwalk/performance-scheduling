@@ -170,7 +170,8 @@ Worked out before searching, or when the search finishes without a result. The r
 | `even without the pins` | Added to the message below when the settings alone cannot work, before the pins matter. | Change the gap or breaks. |
 | `No schedule exists with a gap of … and ……. …` | No schedule exists for these settings. The advice follows. | Follow the advice. |
 | `Try more breaks or a smaller gap.` | The advice added to the message above. | Raise *Breaks* or lower the gap. |
-| `These cannot all be kept` | Marks the pins named in "No schedule exists with these pins" in the page's pin list. | Remove or move one of the marked pins. |
+| `These cannot all be kept` | Marks the pin cells named in "No schedule exists with these pins" on the page. | Clear or change one of the marked cells. |
+| `Removed pins that no longer fit the number of breaks:` | The number of breaks was lowered, so some pinned slots or pinned breaks no longer fit. The pins removed are listed underneath. | Pin them again elsewhere if you still want them. |
 
 ## 11. Results and notices from the finder
 

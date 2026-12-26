@@ -25,12 +25,12 @@ Citations: `run_app.bat:1`, `.streamlit/config.toml:1`
 
 - **owns:** how the page starts and who can reach it.
 - **owned-by:** repo root.
-- **joins:** starts [app](app.md); install steps in `README.md` and `docs/environment.md`.
+- **joins:** starts [app](app.md); install and update steps in `docs/setup-windows.md`, `docs/setup-mac.md` and `docs/environment.md`.
 - **looks-like-but-is-not:** the `schedule-checker`/`schedule-finder` entry points in [cli](cli.md).
 
 ## If you change this
 
-- **Hits:** `README.md` setup, `docs/environment.md`, `docs/data-privacy.md` (localhost and statistics claims), the setup video in `docs/video_tutorials/`, and the path `src\performance_scheduling\app.py` if the file moves.
+- **Hits:** `docs/setup-windows.md`, `docs/setup-mac.md`, `docs/environment.md`, `docs/data-privacy.md` (localhost and statistics claims), the setup video in `docs/video_tutorials/`, and the path `src\performance_scheduling\app.py` if the file moves.
 - **Does not hit:** the tests (none run the launcher; this is listed as unverified in `docs/task-plan.md`).
 
 ## Surfaces
@@ -38,7 +38,7 @@ Citations: `run_app.bat:1`, `.streamlit/config.toml:1`
 | Surface | Role |
 |---|---|
 | Windows organiser | double-clicks |
-| Mac | has no launcher; runs `streamlit run` per `README.md` |
+| Mac | has no launcher; runs `streamlit run` per `docs/setup-mac.md` |
 
 ## See
 

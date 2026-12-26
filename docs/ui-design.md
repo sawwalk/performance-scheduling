@@ -28,7 +28,7 @@ Streamlit, as already planned (the `ui` extra in `pyproject.toml`). It is Python
 What I checked, in my sandbox with Streamlit 1.66.1 (other versions not checked):
 
 - It has the pieces needed: file upload, download buttons, forms, tabs, expanders, spinners and `st.session_state`.
-- Its headless test tool, `AppTest`, can simulate **file uploads, buttons, number and text inputs, selects and tabs**. It **cannot drive `st.data_editor`**. This is why pins are entered with a form, not an editable table (section 4.3, Q17).
+- Its headless test tool, `AppTest`, can simulate **file uploads, buttons, number and text inputs, selects and tabs**. It **cannot drive `st.data_editor`**. This is why pins are entered with ordinary widgets (one list per slot, D68), not an editable table (section 4.3, Q17).
 - **Usage statistics are on by default** (`browser.gatherUsageStats = True`). They are switched off in `.streamlit/config.toml` (D49).
 - Tracebacks are shown by default (`client.showErrorDetails = 'full'`). They are switched off for organisers *(proposed)*.
 
@@ -65,17 +65,19 @@ A title, one sentence ("Check a running order, or find one, so that nobody perfo
     Rest between a performer's performances (slots)  [ 1 ]  (help: 1 means never back to back)
     Breaks  [ 0 ]                                           (help: pinned breaks count towards this)
 
-    Pins (optional): fix a performance or a break to a slot
-      Slot [ 1 ]   Item [ Bollywood (Open) v ]   [ Add pin ]
-      - Slot 1: Bollywood (Open)   [ Remove ]
-      - Slot 12: a break           [ Remove ]
+    > Pins (optional): fix a performance or a break to a slot
+      Slot | Pinned item
+         1 | [ Bollywood (Open)      x v ]
+         2 | [                         v ]
+       ... | one row per slot
 
     Which schedules   [ 1-5 ]  [ Select all ]     (help: 1-5, 6-10, 1,4,9, 1-3,7,20-22 or all)
     > More options:  Shuffle seed [      ] [ Shuffle ]    Most schedules per run [ 100 ]    Longest search, seconds [ 30 ]
 
     [ Find schedules ]
 
-- **Pins** are a guided form, not a table *(proposed, Q17)*. The item is chosen from a list of the show's performances plus "Break", so a typo cannot happen. The slot is a number from 1 up to the number of slots (performances + breaks). The form is testable (see section 6).
+- **Pins** are a one-column sheet inside a drop-down (D68), with slot numbers on the left and one row per slot (performances plus breaks). Each cell is a list of what can go there, so a typo cannot happen. A performance picked in one cell is not offered in the others. **Break** is offered only as many times as there are breaks, so never with 0 breaks. A filled cell has a clear (x) button; to move a pin, clear it and pick it again in the new slot.
+- **Lowering the breaks** removes pins in slots that no longer exist, then any pinned breaks over the new number (latest slots first). A warning lists what was removed. Raising the number again does not bring them back.
 - **Pick:** the same syntax as `--pick`, read by `parse_selection` with the run's limit. Mistakes get the same plain message. "Select all" fills in `all`.
 - **Shuffle** picks a random whole number and shows it in the seed box, so the result can be reproduced (the behaviour described in `schedule-finder.md`). The seed can also be typed.
 - **Find schedules** calls `find_schedules` with `count = schedules_to_request(selection, limit)`, then `apply_selection` (D17, D19, D33).
@@ -95,7 +97,7 @@ Results appear below the button.
 - **Try a gap of 2** sets the gap to one more and searches again. It is a button the organiser presses, so the organiser stays in control (D14, D16). *(proposed: it runs the search immediately, and does not check in advance whether it will work.)*
 - **Numbers that do not exist** are named with `format_missing`, as in the command.
 
-When **no schedule exists**, a red box shows the heading and the reasons (the explanation from the finder, unchanged). Blocking pins are marked in the pin list ("These cannot all be kept") so the organiser can remove one. When the search was **stopped**, a yellow box says so in the finder's words and offers **Search for longer**, which doubles the time limit *(proposed)*. It never says "none exist" (D45).
+When **no schedule exists**, a red box shows the heading and the reasons (the explanation from the finder, unchanged). Blocking pins are marked under their cells ("These cannot all be kept") so the organiser can clear one. When the search was **stopped**, a yellow box says so in the finder's words and offers **Search for longer**, which doubles the time limit *(proposed)*. It never says "none exist" (D45).
 
 **Stale results.** The settings used for a run are stored with its result. If any setting changes afterwards, the result is greyed and a line says "Settings changed. Press Find schedules to update." The page never shows a result that does not match the form.
 
@@ -128,6 +130,7 @@ When **no schedule exists**, a red box shows the heading and the reasons (the ex
 | `columns` | The chosen id and performance columns, if the file needed them |
 | `show` | The `PerformerLoad` (data and warnings) |
 | `pins` | The pinned slots so far (position to item) |
+| `pins_removed` | Pins dropped by the last change to the number of breaks, for the warning |
 | `form` | Gap, breaks, pick, seed, limit, time limit |
 | `run` | The settings of the last search, its `FinderResult` and its `Picked` |
 
@@ -216,4 +219,5 @@ Excel (`.xlsx`) upload (CSV only, D5); editing a running order by hand in the pa
 10. *Clear all data*: everything, including the upload boxes, is empty.
 11. Open a second browser tab: it starts empty (one tab, one session).
 12. Check that no file was written to the project folder apart from downloads.
+13. Open **Pins**. Pick a performance: the other cells no longer offer it. Clear it with the x: it is offered again. With 1 break, pin **Break** in the last slot, then set Breaks to 0: the pin goes and a warning names it.
 

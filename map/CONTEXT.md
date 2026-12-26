@@ -25,4 +25,4 @@
 ## Notes
 
 - The package has no `__init__.py` and works as a namespace package; `docs/repo-structure.md` now says so by omission. Add one only if packaging needs it.
-- Decision numbers run to D66; the next is D67 (the handover in `docs/task-plan.md` was corrected on 2026-12-19).
+- Decision numbers run to D68; the next is D69 (the handover in `docs/task-plan.md` was corrected on 2026-12-19).

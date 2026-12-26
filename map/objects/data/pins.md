@@ -24,13 +24,13 @@ Citations: `src/performance_scheduling/models.py:180`, `models.py:206`, `src/per
 ## Connected to
 
 - **owns:** nothing.
-- **owned-by:** read by `io.parse_pins`; on the page, built by a guided form in `app.py` (D54).
+- **owned-by:** read by `io.parse_pins`; on the page, built in a sheet of cells in `app.py` (D68).
 - **joins:** consumed by [solver](../finding/solver.md) (`_pin_problems`, `_pinned_clash_problems`, `_build_model`).
 - **looks-like-but-is-not:** a "pick" in [selection](../finding/selection.md) (which found schedules to write).
 
 ## If you change this
 
-- **Hits:** `io.parse_pins`, `solver.py` pre-checks and model, `app.py` pin form and "These cannot all be kept" box, `cli.py` `--fixed` option (`cli.py:375`), `tests/test_io.py`, `tests/test_solver.py`, `docs/schedule-finder.md`.
+- **Hits:** `io.parse_pins`, `solver.py` pre-checks and model, `app.py` pin cells and "These cannot all be kept" box, `cli.py` `--fixed` option (`cli.py:375`), `tests/test_io.py`, `tests/test_solver.py`, `docs/schedule-finder.md`.
 - **Does not hit:** `validator.py` (the checker never sees pins; the finder cross-checks that pins are honoured itself in `solver._cross_check`).
 
 ## Surfaces

@@ -68,4 +68,4 @@ Delete the real performer file and any problems files from `data/private/` and t
 1. `git status` shows nothing from `data/private/`.
 2. No notebook in the commit shows performer data in its outputs.
 3. No problems file or report with names is in the folder being shared.
-4. The page was started from the project folder (so `config.toml` applied) and with `run_app.bat` or the `streamlit run` command in the README, and not with a changed `--server.address`.
+4. The page was started from the project folder (so `config.toml` applied) and with `run_app.bat` or the `streamlit run` command in [setup-mac.md](setup-mac.md), and not with a changed `--server.address`.

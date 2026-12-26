@@ -48,7 +48,7 @@ To practise first, the page has an **Example file (download)** link under the up
 
 ## 2. Start the page
 
-The first time on a computer, the page needs a one-time setup (installing Python and the packages). It is in the [README](../README.md), under **Setup**. You do it once.
+The first time on a computer, the page needs a one-time setup (installing Python and the packages). Follow the guide for [Windows](setup-windows.md) or [Mac](setup-mac.md). You do it once. The same guide says how to update to a new version.
 
 **On Windows**
 
@@ -56,11 +56,11 @@ The first time on a computer, the page needs a one-time setup (installing Python
 2. A black window opens, then your web browser opens the page a few seconds later. If it does not, type `http://localhost:8501` into your browser's address bar.
 3. **Keep the black window open** while you work. It is the page running on your computer.
 
-**On a Mac**, open Terminal in the project folder and run the start command shown in the README under **Start the page**. The rest is the same: the browser opens, and you keep the Terminal window open while you work.
+**On a Mac**, [open Terminal in the project folder](setup-mac.md#3-open-a-command-window-in-the-project-folder) and run the start command shown in the [Mac guide](setup-mac.md#start-the-page). The rest is the same: the browser opens, and you keep the Terminal window open while you work.
 
 The page runs only on your computer. Your file is not sent anywhere.
 
-If the black window says the page is not set up yet, or is missing something, follow **Setup** in the README. It says what to do.
+If the black window says the page is not set up yet, or is missing something, follow the setup guide for [Windows](setup-windows.md) or [Mac](setup-mac.md). It says what to do.
 
 ![The page just after it opens: the title, "1. Your show", an upload box and an example file button.](images/page-opened.png)
 
@@ -96,7 +96,7 @@ Open the **Find schedules** tab. The settings are:
 |---|---|---|
 | **Rest between a performer's performances (slots)** | The rest described above. | 1 |
 | **Breaks** | How many breaks the show has. A break counts as a slot and gives rest. | 0, or your real number of intervals and guest acts |
-| **Pins (optional)** | Fix a performance, or a break, to a slot. For example "Bollywood (Open) must open the show". Pick the slot, pick the item from the list (it includes **Break**), press **Add pin**. **Remove** takes it away. (If you want a break to count as 2 slots then pin 2 next to each other) | none |
+| **Pins (optional)** | Fix a performance, or a break, to a slot. For example "Bollywood (Open) must open the show". Open the drop-down: each row is a slot, with its number on the left. Pick from the list in that row. To clear a cell, press its **x**. To move a pin, clear it, then pick it in the new row. A performance can be pinned only once, and **Break** can be picked only as many times as your number of **Breaks** (so not at all with 0). If you lower **Breaks**, pins that no longer fit are removed and the page lists them. (For a break that lasts 2 slots, set **Breaks** to at least 2 and pin **Break** in two rows next to each other.) | none |
 | **Which schedules** | Which of the numbered list of schedules to show. `1-5` is the first five. You can write `6-10`, `1,4,9` or `all`. | 1-5 |
 | **More options** | A shuffle seed (section 4.3), the most schedules per run (100), and the longest search in seconds (30). | leave alone |
 
@@ -121,7 +121,7 @@ A **red box** headed **No schedule exists.** means the search finished and there
 
 > Person 0001 is in 3 performances; with a gap of 2 that needs at least 7 slots, but the show has 5.
 
-That is your hint. Add breaks, lower the rest, or remove pins, then press **Find schedules** again. If pins are the cause, the box lists which ones cannot all be kept, and they are marked **These cannot all be kept** in your pin list. Remove or move one.
+That is your hint. Add breaks, lower the rest, or remove pins, then press **Find schedules** again. If pins are the cause, the box lists which ones cannot all be kept, and their cells under **Pins** are marked **These cannot all be kept**. Clear or move one.
 
 A **yellow box** headed **No schedule was found before the time limit** is different. The search ran out of time, so it does **not** mean none exist. Press **Search for longer**, or raise **Longest search, seconds** under *More options*.
 
@@ -180,7 +180,7 @@ With more than 10 schedules, the valid ones appear only in the Overview table, t
 | **No schedule was found before the time limit** | Press **Search for longer**. |
 | *The schedule finder is not installed on this computer* | Ask whoever set the page up. |
 | *Something unexpected went wrong …* | Close the black window, start again, and try once more. If it happens again, tell whoever set the page up what you were doing. Do not send them your real file. |
-| The black window says the page is **not set up** or is **missing something** | Follow **Setup** in the [README](../README.md) (install Python, then the packages). It is a one-time step. |
+| The black window says the page is **not set up** or is **missing something** | Follow the setup guide for [Windows](setup-windows.md) or [Mac](setup-mac.md) (install Python, then the packages). It is a one-time step. |
 | The page will not open at all | Check the black window (or Terminal on a Mac) is still open. Close it and start the page again. |
 
 Every message the page can show is explained in [error-messages.md](error-messages.md).

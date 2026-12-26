@@ -6,6 +6,8 @@ For a new person using the page, start with [user-guide.md](user-guide.md). For 
 
 | File | What it holds |
 |---|---|
+| [setup-windows.md](setup-windows.md) | Windows: one-time setup, starting, updating, fixes |
+| [setup-mac.md](setup-mac.md) | Mac: one-time setup, starting, updating, fixes |
 | [user-guide.md](user-guide.md) | Step by step for organisers: spreadsheet to downloaded schedule |
 | [error-messages.md](error-messages.md) | Every message the tools can show, what it means and what to do |
 | [data-privacy.md](data-privacy.md) | What is personal data, where it may live, and the rules |

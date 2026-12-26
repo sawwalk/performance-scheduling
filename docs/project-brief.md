@@ -59,13 +59,13 @@ A file may only import from files before it in this chain:
 - **D42, D43, D44, D45, D47:** finder exit codes 0/1/2; files are named by seed and pick and never overwritten; the next-batch command is printed only when more exist; the time limit is 30 s by default; everything is checked before searching.
 - **D48, D49, D53:** the UI is a thin Streamlit page that imports only the shared layer; it runs on one computer (`server.address = "localhost"`), keeps data in memory, sends no usage statistics and shows no tracebacks.
 - **D50 to D52:** the table helpers, upload decoding and next-batch rule live in the shared layer so the page and the commands cannot differ.
-- **D54, D56:** pins are entered with a guided form, not an editable table; results go stale when a setting changes.
+- **D56, D68:** pins are entered in a drop-down sheet with one cell per slot (replaces the guided form of D54); results go stale when a setting changes.
 - **D55:** the "Check a schedule" tab works out its result again on every run and keeps nothing in `st.session_state`.
 - **D57:** the launcher is `run_app.bat`, not a command; the `ui` extra includes OR-Tools because the page runs the finder.
 
 ## Open questions
 
-None at the moment. Q12 (where the real show file lives) is settled: it lives in `data/private/`, which git ignores (D58). Q16 (who runs the page) was answered as "only the project owner, on one computer" (D53), and Q17 (how pins are entered) as a guided form (D54).
+None at the moment. Q12 (where the real show file lives) is settled: it lives in `data/private/`, which git ignores (D58). Q16 (who runs the page) was answered as "only the project owner, on one computer" (D53), and Q17 (how pins are entered) as a guided form (D54), since replaced by the sheet of cells (D68).
 
 ## Where to find things
 
